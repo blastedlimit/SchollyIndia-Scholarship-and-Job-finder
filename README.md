@@ -1,7 +1,5 @@
 # Scholly India — Build Your Future
 
-**Live site:** https://schollyindia.netlify.app/
-
 India's all-in-one scholarship and government career discovery platform. Students can explore **219 live scholarships** and **232 government recruitment routes** — with real application open dates, closing deadlines, exam dates, admit card dates, and direct official portal links — all in one place.
 
 ---
@@ -147,17 +145,19 @@ Computed entirely in the browser — no student data is sent to any external AI 
 
 ---
 
-## ☁️ Deploy to Netlify
+## ☁️ Deploy to Render
 
-1. The included `netlify.toml` sets `public/` as publish directory and routes `/api/*` to the Netlify Function.
-2. In Netlify → **Site settings → Environment variables**, add:
+1. Create a new **Web Service** on [Render](https://render.com/) connected to your repository.
+2. Set the service configuration:
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+3. In Render → **Environment → Environment Variables**, add:
    - `MONGODB_URI`
    - `AUTH_SECRET`
    - `RESEND_API_KEY`
    - `MAIL_FROM`
-   - `APP_BASE_URL` (your deployed site URL, e.g. `https://schollyindia.netlify.app`)
-3. Enable **Function runtime scope** for environment variables.
-4. Deploy — the app is live.
+   - `APP_BASE_URL` (your deployed Render service URL, e.g. `https://scholly-india.onrender.com`)
+4. Deploy — Render builds and starts `server.js` automatically.
 
 ---
 
@@ -166,6 +166,7 @@ Computed entirely in the browser — no student data is sent to any external AI 
 ```
 SchollyIndia-A-scholarship-finder-app/
 ├── app.js                    # Express server, API routes, auth, live date enrichment
+├── server.js                 # HTTP server entrypoint (binds to 0.0.0.0:$PORT)
 ├── public/
 │   ├── index.html            # Single-page app shell
 │   ├── style.css             # All styles, animations, responsive layout
@@ -174,12 +175,10 @@ SchollyIndia-A-scholarship-finder-app/
 │   ├── scholarships.json     # 219 scholarships with live dates (source of truth)
 │   └── government-jobs.json  # 232 govt career routes with live exam schedule
 ├── scripts/
-│   ├── import-scholarships.js  # Seeds scholarship data to MongoDB
+│   ├── import-scholarships.js     # Imports CSV scholarship data into local SQLite
+│   ├── import-to-mongodb.js       # Seeds scholarship data to MongoDB
 │   └── import-government-jobs.js  # Seeds govt jobs data to MongoDB
-├── netlify/
-│   └── functions/            # Netlify serverless function wrapper
-├── .env.example              # Environment variable template
-└── netlify.toml              # Netlify deployment config
+└── .env.example              # Environment variable template
 ```
 
 ---
@@ -201,13 +200,13 @@ SchollyIndia-A-scholarship-finder-app/
 
 | Layer | Tech |
 |-------|------|
-| Backend | Node.js 24, Express |
+| Backend | Node.js (20+), Express 5 |
 | Database | MongoDB Atlas (with local JSON fallback) |
 | Frontend | Vanilla JS, CSS3 animations |
 | Auth | scrypt password hash, signed HTTP-only cookie |
 | Email | Resend API |
-| Deployment | Netlify (Functions + static site) |
-| AI/Recommender | TF-IDF + cosine similarity (browser-side, no external API) |
+| Deployment | Render (Node.js Web Service) |
+| Recommender | Client-side weighted eligibility & profile match |
 
 ---
 

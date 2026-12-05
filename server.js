@@ -3,5 +3,5 @@ import app from './app.js';
 const port = Number(process.env.PORT) || 3000;
 
 app.listen(port, '0.0.0.0', () => {
-  console.log(`Scholly India running on port ${port}`);
+  console.log(`Scholly India running on http://localhost:${port}`);
 });

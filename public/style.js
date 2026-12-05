@@ -18,6 +18,8 @@ let jobsPreview = false;
 let jobsTotal = 0;
 let showSavedJobsOnly = false;
 let pendingResetToken = new URLSearchParams(window.location.search).get('reset') || '';
+let currentPageId = 'landing';
+const pageScrollPositions = {};
 
 const localKeys = { profile: 'scholly-profile', saved: 'scholly-saved', tracker: 'scholly-tracker', savedJobs: 'scholly-saved-jobs' };
 const localRead = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
@@ -307,14 +309,38 @@ function requireAccount() {
 }
 
 /* ===== PAGE NAVIGATION ===== */
-function showPage(id) {
+function showPage(id, options = {}) {
+  const {
+    pushHistory = true,
+    restoreScroll = (currentPageId === 'detail' && id === 'search') || (currentPageId === 'job-detail' && id === 'jobs'),
+    state = {}
+  } = options;
+
+  if (currentPageId && currentPageId !== id) {
+    pageScrollPositions[currentPageId] = window.scrollY;
+  }
+
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const target = document.getElementById('page-' + id);
   if (target) target.classList.add('active');
-  window.scrollTo(0,0);
+
+  if (pushHistory && currentPageId !== id && history.pushState) {
+    history.pushState({ page: id, ...state }, '');
+  }
+
+  const prevPageId = currentPageId;
+  currentPageId = id;
+
+  if (restoreScroll) {
+    const savedY = pageScrollPositions[id] ?? 0;
+    requestAnimationFrame(() => window.scrollTo(0, savedY));
+  } else if (prevPageId !== id) {
+    window.scrollTo(0, 0);
+  }
+
   document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
   if (id === 'landing') document.getElementById('nav-home')?.classList.add('active');
-  if (id === 'search') document.getElementById('nav-search')?.classList.add('active');
+  if (id === 'search' || id === 'detail') document.getElementById('nav-search')?.classList.add('active');
   if (id === 'jobs' || id === 'job-detail') document.getElementById('nav-jobs')?.classList.add('active');
 }
 
@@ -328,7 +354,7 @@ async function goToSearch() {
 }
 
 async function goToJobs() {
-  showPage('jobs');
+  showPage('jobs', { restoreScroll: currentPageId === 'job-detail' });
   if (!jobsLoaded) await loadJobs();
 }
 
@@ -611,7 +637,7 @@ function renderJobs(jobs) {
   }).join('');
 }
 
-function showJobDetail(jobId) {
+function showJobDetail(jobId, options = {}) {
   const job = allJobs.find(item => item.jobId === jobId);
   if (!job) return;
   const title = job.title || job.recruitmentFamily || 'Government Career Route';
@@ -724,7 +750,7 @@ function showJobDetail(jobId) {
         </div>
       </div>
     </aside>`;
-  showPage('job-detail');
+  showPage('job-detail', { pushHistory: options.pushHistory ?? true, state: { jobId } });
 }
 
 async function filterByCategory(cat) {
@@ -1176,7 +1202,7 @@ function populateDataFilters(data) {
 }
 
 /* ===== DETAIL PAGE ===== */
-function showDetail(idx) {
+function showDetail(idx, options = {}) {
   const s = filteredData[idx];
   if (!s) return;
   currentSchol = s;
@@ -1356,7 +1382,7 @@ function showDetail(idx) {
     </div>
   `;
 
-  showPage('detail');
+  showPage('detail', { pushHistory: options.pushHistory ?? true, state: { scholIndex: idx } });
 }
 
 /* ===== INIT ===== */
@@ -1397,4 +1423,20 @@ window.addEventListener('DOMContentLoaded', () => {
   loadLandingStats();
   loadJobs();
   if (pendingResetToken) showAuthDialog('reset');
+
+  if (history.replaceState) {
+    history.replaceState({ page: currentPageId }, '');
+  }
+  window.addEventListener('popstate', event => {
+    const targetPage = event.state?.page || 'landing';
+    if (targetPage === 'detail' && event.state?.scholIndex != null && filteredData[event.state.scholIndex]) {
+      showDetail(event.state.scholIndex, { pushHistory: false });
+      return;
+    }
+    if (targetPage === 'job-detail' && event.state?.jobId) {
+      showJobDetail(event.state.jobId, { pushHistory: false });
+      return;
+    }
+    showPage(targetPage, { pushHistory: false, restoreScroll: true });
+  });
 });

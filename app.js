@@ -289,7 +289,7 @@ function publicUser(user) {
 
 function getScholarshipCollection() {
   if (!mongoUri) {
-    throw new Error('MONGODB_URI is not configured. Add it to .env locally or Netlify environment variables when deployed.');
+    throw new Error('MONGODB_URI is not configured. Add it to .env locally or Render environment variables when deployed.');
   }
 
   if (!client) {
