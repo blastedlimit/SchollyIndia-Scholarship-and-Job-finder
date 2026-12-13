@@ -211,27 +211,21 @@
       </div>
 
       <div class="filter-group">
-        <label>My Scholarship Profile</label>
-        <select id="profile-category"><option value="">Any category</option><option>SC</option><option>ST</option><option>OBC</option><option>Minority</option><option>General</option><option>EWS</option></select>
-        <select id="profile-course" style="margin-top:8px"><option value="">Any course</option><option value="engineering">Engineering / B.Tech</option><option value="medical">Medical / MBBS</option><option value="arts">Arts / Humanities</option><option value="science">Science / B.Sc</option><option value="commerce">Commerce / B.Com</option><option value="law">Law</option><option value="management">Management / MBA</option><option value="iti">ITI / Diploma</option><option value="pg">Post Graduate</option><option value="phd">PhD / Research</option></select>
-        <input type="text" id="profile-state" placeholder="State (optional)" style="margin-top:8px" />
-        <input type="number" id="profile-income" placeholder="Family income per year" style="margin-top:8px" />
-        <input type="number" id="profile-percent" placeholder="Academic percentage" min="0" max="100" style="margin-top:8px" />
-        <button class="profile-save-btn" onclick="saveProfile()">Save profile & find matches</button>
-        <div id="profile-status" class="profile-status">Profile stays in this browser.</div>
-      </div>
-
-      <div class="filter-group">
         <label>Category</label>
         <div class="filter-select-wrap">
           <select id="f-category" onchange="applyFilters()">
             <option value="">All Categories</option>
-            <option value="SC/ST">SC/ST</option>
-            <option>SC</option><option>ST</option><option>OBC</option>
-            <option>Minority</option><option>General</option>
-            <option>Girls</option><option>EWS</option><option>Merit</option>
+            <option value="SC/ST">SC / ST / OBC</option>
+            <option value="Minority">Minority</option>
+            <option value="General">General / EWS</option>
+            <option value="Girls">Girls / Women</option>
+            <option value="Merit">Merit Based</option>
           </select>
         </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:500;font-size:12px;text-transform:none;letter-spacing:0;color:var(--slate);cursor:pointer;">
+          <input type="checkbox" id="f-dedicated-only" onchange="applyFilters()" style="width:auto;margin:0;" />
+          Only category-specific schemes
+        </label>
       </div>
 
       <div class="filter-group">
@@ -239,20 +233,12 @@
         <div class="filter-select-wrap">
           <select id="f-course" onchange="applyFilters()">
             <option value="">All Courses</option>
-            <optgroup label="Popular Streams">
-              <option value="engineering">Engineering / B.Tech / BE</option>
-              <option value="medical">Medical / MBBS</option>
-            </optgroup>
-            <optgroup label="Other Courses">
-              <option value="arts">Arts / Humanities</option>
-              <option value="science">Science / B.Sc</option>
-              <option value="commerce">Commerce / B.Com</option>
-              <option value="law">Law / LLB</option>
-              <option value="management">Management / MBA</option>
-              <option value="iti">ITI / Diploma</option>
-              <option value="pg">Post Graduate</option>
-              <option value="phd">PhD / Research</option>
-            </optgroup>
+            <option value="engineering">Engineering / B.Tech</option>
+            <option value="medical">Medical / MBBS</option>
+            <option value="science">Science / B.Sc</option>
+            <option value="arts">Arts / Commerce</option>
+            <option value="pg">Post Graduate / PhD</option>
+            <option value="iti">ITI / Diploma</option>
           </select>
         </div>
       </div>
@@ -304,10 +290,10 @@
           <option value="deadline_asc">Sort: Closing Soonest</option>
           <option value="amount">Sort: Highest Reward</option>
           <option value="name">Sort: A-Z</option>
-          <option value="match">Sort: Best profile match</option>
+          <option value="match">Sort: Best TF-IDF Match</option>
         </select>
       </div>
-      <div class="match-explainer" id="match-explainer" hidden><i class="fas fa-wand-magic-sparkles"></i><span>Smart matches combine scholarship text similarity with profile eligibility signals. Scores are recommendations based on your profile.</span></div>
+      <div class="match-explainer" id="match-explainer" hidden><i class="fas fa-wand-magic-sparkles"></i><span>Smart matches rank scholarships using TF-IDF & Cosine Similarity combined with your active filter criteria.</span></div>
       <div class="preview-notice" id="preview-notice" hidden></div>
       <div class="cards-grid" id="cards-container">
         <div class="loader"><div class="spinner"></div><p>Loading live scholarships…</p></div>

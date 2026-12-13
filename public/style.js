@@ -182,8 +182,9 @@ async function openStudentProfile() {
   if (!requireAccount()) return;
   closeAccountMenu();
   await goToSearch();
-  document.getElementById('profile-course')?.closest('.filter-group')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  document.getElementById('profile-course')?.focus({ preventScroll: true });
+  const targetEl = document.getElementById('profile-course') || document.getElementById('f-course');
+  targetEl?.closest('.filter-group')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  targetEl?.focus({ preventScroll: true });
 }
 
 function updatePreviewNotice() {
@@ -278,7 +279,10 @@ async function submitAccount(event, mode) {
     }
     jobsLoaded = false;
     await loadJobs();
-    document.getElementById('profile-status').textContent = `Welcome, ${currentUser.displayName}! Your account unlocks all ${refresh.totalCount} live opportunities.`;
+    const profileStatusEl = document.getElementById('profile-status');
+    if (profileStatusEl) {
+      profileStatusEl.textContent = `Welcome, ${currentUser.displayName}! Your account unlocks all ${refresh.totalCount} live opportunities.`;
+    }
   } catch (error) {
     status.textContent = error instanceof TypeError && error.message === 'Failed to fetch'
       ? 'Cannot reach the signup service. Open Scholly India at http://localhost:3000 (npm run dev).'
@@ -826,50 +830,197 @@ function courseMatches(s, selectedCourse) {
   const matchers = {
     engineering: /b\.?\s*tech|btech|(?:^|[^a-z])b\.?\s*e(?:[^a-z]|$)|engineering|technology|\btech\b/i,
     medical: /\b(mbbs|medical|nursing|pharmacy|bds|dental|doctor)\b/i,
-    arts: /\b(arts?|humanities|social sciences?|general degree|other ug)\b/i,
+    arts: /\b(arts?|humanities|social sciences?|b\.?\s*com|bcom|commerce|accountancy|bba|mba|management|general degree|other ug)\b/i,
     science: /\b(b\.?\s*sc|bsc|science|stem|integrated\s*msc|general degree|other ug)\b/i,
     commerce: /\b(b\.?\s*com|bcom|commerce|accountancy|general degree|other ug)\b/i,
     law: /\b(law|llb|legal)\b/i,
     management: /\b(mba|management|business administration|professional ug|other professional)\b/i,
     iti: /\b(iti|diploma|polytechnic|vocational)\b/i,
-    pg: /\b(post[\s-]?graduate|masters?|m\.?\s*sc|m\.?\s*tech|m\.?\s*com|mba|pg)\b/i,
+    pg: /\b(post[\s-]?graduate|masters?|m\.?\s*sc|m\.?\s*tech|m\.?\s*com|mba|pg|ph\.?d|research|doctorate)\b/i,
     phd: /\b(ph\.?d|research|doctorate)\b/i
   };
   if (matchers[normalized]) return matchers[normalized].test(courseText);
   return courseText.split(/[;,]/).some(value => value.trim() === normalized);
 }
 
-function categoryMatches(s, selectedCategory) {
+function isDedicatedCategoryMatch(s, selectedCategory) {
   const normalize = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const categories = (s.eligible_categories || '').split(/[;,]/).map(normalize).filter(Boolean);
   const gender = (s.target_gender || '').trim().toLowerCase();
   const name = (s.scholarship_name || '').toLowerCase();
-  if (!categories.length || categories.some(value => ['all', 'all categories', 'all students', 'open to all', 'any category'].includes(value))) return true;
-  if (selectedCategory === 'sc/st') return categories.some(value => ['sc', 'st', 'scheduled caste', 'scheduled tribe'].includes(value));
-  if (selectedCategory === 'sc') return categories.some(value => ['sc', 'scheduled caste'].includes(value));
-  if (selectedCategory === 'st') return categories.some(value => ['st', 'scheduled tribe'].includes(value));
-  if (selectedCategory === 'obc') return categories.some(value => ['obc', 'bc', 'ebc', 'sebc', 'backward class', 'other backward classes'].includes(value));
-  if (selectedCategory === 'girls' || selectedCategory === 'female' || selectedCategory === 'women') return gender === 'female' || categories.some(value => ['female', 'girls', 'women'].includes(value));
-  if (selectedCategory === 'merit') return name.includes('merit') || Number(s.min_academic_percentage) > 0;
+  if (!selectedCategory) return false;
+  if (selectedCategory === 'sc/st') {
+    return categories.some(v => ['sc', 'st', 'obc', 'bc', 'ebc', 'sebc', 'mbc', 'vjnt', 'sbc', 'dnt', 'oec', 'scheduled caste', 'scheduled tribe', 'backward class', 'other backward classes'].includes(v));
+  }
+  if (selectedCategory === 'sc') return categories.some(v => ['sc', 'scheduled caste'].includes(v));
+  if (selectedCategory === 'st') return categories.some(v => ['st', 'scheduled tribe'].includes(v));
+  if (selectedCategory === 'obc') return categories.some(v => ['obc', 'bc', 'ebc', 'sebc', 'backward class', 'other backward classes'].includes(v));
+  if (selectedCategory === 'girls' || selectedCategory === 'female' || selectedCategory === 'women') {
+    return gender === 'female' || categories.some(v => ['female', 'girls', 'women'].includes(v)) || /\b(girl|girls|women|woman|female|mahila|kanya|pragati|begum)\b/i.test(name);
+  }
+  if (selectedCategory === 'merit') {
+    return name.includes('merit') || Number(s.min_academic_percentage) > 0 || /merit/i.test(s.seats_quota || '');
+  }
   if (selectedCategory === 'minority') {
-    return categories.some(value => ['minority', 'muslim', 'christian', 'sikh', 'buddhist', 'neo buddhist', 'jain', 'parsi', 'zoroastrian'].includes(value));
+    return categories.some(v => ['minority', 'muslim', 'christian', 'sikh', 'buddhist', 'neo buddhist', 'jain', 'parsi', 'zoroastrian'].includes(v)) || /\b(minority|muslim|christian|sikh|buddhist|jain|parsi|maulana)\b/i.test(name);
   }
   if (selectedCategory === 'general') return categories.includes('general') || categories.includes('ews');
   return categories.includes(selectedCategory);
 }
 
+function categoryMatches(s, selectedCategory, dedicatedOnly = false) {
+  const normalize = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const categories = (s.eligible_categories || '').split(/[;,]/).map(normalize).filter(Boolean);
+  const gender = (s.target_gender || '').trim().toLowerCase();
+  if (!selectedCategory) return true;
+  if (isDedicatedCategoryMatch(s, selectedCategory)) return true;
+  if (dedicatedOnly) return false;
+  const isOpenToAllCategory = !categories.length || categories.some(v => ['all', 'all categories', 'all students', 'open to all', 'any category'].includes(v));
+  if (selectedCategory === 'girls' || selectedCategory === 'female' || selectedCategory === 'women') {
+    return isOpenToAllCategory && (!gender || gender === 'all');
+  }
+  return isOpenToAllCategory;
+}
+
 function readStudentProfile() {
   return {
-    category: document.getElementById('profile-category')?.value || '',
-    course: document.getElementById('profile-course')?.value || '',
-    state: document.getElementById('profile-state')?.value.trim() || '',
-    income: document.getElementById('profile-income')?.value || '',
-    percent: document.getElementById('profile-percent')?.value || ''
+    q: (document.getElementById('search-input')?.value || '').trim(),
+    category: document.getElementById('f-category')?.value || '',
+    dedicatedOnly: Boolean(document.getElementById('f-dedicated-only')?.checked),
+    course: document.getElementById('f-course')?.value || '',
+    state: (document.getElementById('f-state')?.value || '').trim(),
+    income: document.getElementById('f-income')?.value || '',
+    percent: document.getElementById('f-percent')?.value || ''
   };
 }
 
 function profileHasSignals(profile) {
-  return Boolean(profile.category || profile.course || profile.state || profile.income || profile.percent);
+  return Boolean(profile.q || profile.category || profile.course || profile.state || profile.income || profile.percent);
+}
+
+const TFIDF_STOPWORDS = new Set([
+  'the', 'and', 'for', 'of', 'in', 'to', 'a', 'is', 'with', 'on', 'at', 'by', 'or', 'an', 'as', 'from', 'that', 'this', 'are', 'be', 'scheme', 'scholarship', 'award', 'india'
+]);
+
+const TFIDF_SYNONYMS = {
+  christianity: ['christian', 'minority'],
+  christian: ['christian', 'minority'],
+  muslim: ['muslim', 'minority'],
+  islam: ['muslim', 'minority'],
+  sikh: ['sikh', 'minority'],
+  buddhist: ['buddhist', 'minority'],
+  jain: ['jain', 'minority'],
+  girls: ['girls', 'female', 'women'],
+  girl: ['girls', 'female', 'women'],
+  female: ['girls', 'female', 'women'],
+  women: ['girls', 'female', 'women'],
+  engineering: ['engineering', 'btech', 'be', 'tech'],
+  btech: ['engineering', 'btech', 'be'],
+  medical: ['medical', 'mbbs', 'nursing', 'pharmacy'],
+  mbbs: ['medical', 'mbbs'],
+  sc: ['sc', 'scheduled', 'caste'],
+  st: ['st', 'scheduled', 'tribe'],
+  obc: ['obc', 'backward', 'bc', 'ebc'],
+  'sc/st': ['sc', 'st', 'obc', 'bc', 'ebc', 'scheduled']
+};
+
+let tfidfIndex = { count: -1, idf: new Map(), docs: new Map() };
+
+function tokenizeText(text, expandSynonyms = false) {
+  const baseTokens = String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(token => token.length > 1 && !TFIDF_STOPWORDS.has(token));
+
+  if (!expandSynonyms) return baseTokens;
+  const expanded = [];
+  baseTokens.forEach(token => {
+    expanded.push(token);
+    if (TFIDF_SYNONYMS[token]) {
+      TFIDF_SYNONYMS[token].forEach(syn => {
+        if (syn !== token) expanded.push(syn);
+      });
+    }
+  });
+  return expanded;
+}
+
+function buildScholarshipTfIdfIndex(scholarships) {
+  if (tfidfIndex.count === scholarships.length) return tfidfIndex;
+
+  const N = scholarships.length || 1;
+  const docFreq = new Map();
+  const rawDocs = scholarships.map(s => {
+    // Repeat high-signal fields twice so title/category/course/gender carry stronger TF weights
+    const text = [
+      s.scholarship_name,
+      s.scholarship_name,
+      s.provider_name,
+      s.scholarship_type,
+      s.eligible_categories,
+      s.eligible_categories,
+      s.eligible_courses,
+      s.eligible_courses,
+      s.target_state,
+      s.target_gender,
+      s.target_gender,
+      s.reward_amount_text,
+      s.application_mode,
+      s.disbursement_mode
+    ].filter(Boolean).join(' ');
+    const tokens = tokenizeText(text);
+    const tf = new Map();
+    tokens.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
+    tf.forEach((_count, term) => docFreq.set(term, (docFreq.get(term) || 0) + 1));
+    return { s, tf, len: tokens.length || 1 };
+  });
+
+  const idf = new Map();
+  docFreq.forEach((df, term) => {
+    idf.set(term, Math.log((N + 1) / (df + 1)) + 1);
+  });
+
+  const docs = new Map();
+  rawDocs.forEach(({ s, tf, len }) => {
+    const vec = new Map();
+    let normSq = 0;
+    tf.forEach((count, term) => {
+      const weight = (count / len) * (idf.get(term) || 1);
+      vec.set(term, weight);
+      normSq += weight * weight;
+    });
+    docs.set(s, { vec, norm: Math.sqrt(normSq) || 1 });
+  });
+
+  tfidfIndex = { count: scholarships.length, idf, docs };
+  return tfidfIndex;
+}
+
+function computeTfIdfCosineSimilarity(queryText, scholarship) {
+  const tokens = tokenizeText(queryText, true);
+  if (!tokens.length) return 0;
+
+  const index = buildScholarshipTfIdfIndex(allScholarships);
+  const docEntry = index.docs.get(scholarship);
+  if (!docEntry) return 0;
+
+  const qTf = new Map();
+  tokens.forEach(t => qTf.set(t, (qTf.get(t) || 0) + 1));
+
+  let dot = 0;
+  let qNormSq = 0;
+  qTf.forEach((count, term) => {
+    const qWeight = (count / tokens.length) * (index.idf.get(term) || 1);
+    qNormSq += qWeight * qWeight;
+    const dWeight = docEntry.vec.get(term);
+    if (dWeight) dot += qWeight * dWeight;
+  });
+
+  const qNorm = Math.sqrt(qNormSq);
+  if (!qNorm || !docEntry.norm) return 0;
+  return dot / (qNorm * docEntry.norm);
 }
 
 function calculateProfileMatches(profile) {
@@ -882,26 +1033,47 @@ function calculateProfileMatches(profile) {
   if (profileKey === matchProfileKey) return matchResults;
   matchProfileKey = profileKey;
 
-  matchResults = new Map(allScholarships.map(s => {
-    let score = 50;
+  const catQuery = profile.category ? (TFIDF_SYNONYMS[profile.category.toLowerCase()] || [profile.category]).join(' ') : '';
+  const courseQuery = profile.course ? (TFIDF_SYNONYMS[profile.course.toLowerCase()] || [profile.course]).join(' ') : '';
+  const semanticQuery = [profile.q, catQuery, courseQuery, profile.state].filter(Boolean).join(' ');
+
+  const rawEntries = allScholarships.map(s => ({
+    s,
+    cosineSim: semanticQuery ? computeTfIdfCosineSimilarity(semanticQuery, s) : 0,
+    dedicatedCat: profile.category ? isDedicatedCategoryMatch(s, profile.category.toLowerCase()) : false
+  }));
+  const maxSim = rawEntries.reduce((max, item) => Math.max(max, item.cosineSim), 0);
+
+  matchResults = new Map(rawEntries.map(({ s, cosineSim, dedicatedCat }) => {
     const reasons = [];
-    if (profile.course && courseMatches(s, profile.course)) {
-      score += 20;
-      reasons.push('Course matches your stream');
+    const normalizedSim = maxSim > 0 ? cosineSim / maxSim : 0;
+
+    let score = semanticQuery ? 20 + normalizedSim * 62 : 55;
+    if (cosineSim >= 0.08) {
+      reasons.push(`TF-IDF similarity ${Math.round(normalizedSim * 100)}%`);
     }
-    if (profile.category && categoryMatches(s, profile.category.toLowerCase())) {
-      score += 15;
-      reasons.push('Eligible for your category');
+    if (profile.category && dedicatedCat) {
+      score += 12;
+      reasons.push(`Dedicated ${profile.category} scheme`);
+    } else if (profile.category && categoryMatches(s, profile.category.toLowerCase())) {
+      score += 4;
+      reasons.push('Open to your category');
+    }
+    if (profile.course && courseMatches(s, profile.course)) {
+      score += 8;
+      reasons.push('Course matches stream');
     }
     if (profile.income && Number(s.max_family_income_inr) >= Number(profile.income)) {
-      score += 10;
-      reasons.push('Family income within limit');
+      score += 4;
+      reasons.push('Income within limit');
     }
     if (profile.percent && (!s.min_academic_percentage || Number(profile.percent) >= Number(s.min_academic_percentage))) {
-      score += 5;
-      reasons.push('Meets academic percentage criteria');
+      score += 4;
+      reasons.push('Meets % criteria');
     }
-    return [s, { score: Math.min(score, 98), reasons: reasons.slice(0, 3) }];
+    if (!reasons.length) reasons.push('Matches active criteria');
+
+    return [s, { score: Math.min(Math.max(Math.round(score), 18), 98), reasons: reasons.slice(0, 3) }];
   }));
   return matchResults;
 }
@@ -909,23 +1081,24 @@ function calculateProfileMatches(profile) {
 function updateMatchNotice() {
   const notice = document.getElementById('match-explainer');
   if (!notice) return;
-  const enabled = document.getElementById('sort-select')?.value === 'match' && profileHasSignals(readStudentProfile());
+  const enabled = profileHasSignals(readStudentProfile());
   notice.hidden = !enabled;
 }
 
 function applyFilters() {
-  const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
-  const cat = (document.getElementById('f-category')?.value || '').trim().toLowerCase();
-  const course = document.getElementById('f-course')?.value || '';
+  const profile = readStudentProfile();
+  const q = profile.q.toLowerCase();
+  const cat = profile.category.trim().toLowerCase();
+  const course = profile.course;
   const deadline = (document.getElementById('f-deadline')?.value || '').trim().toLowerCase();
   const statusFilter = (document.getElementById('f-status')?.value || selectedScholarshipStatus || '').toUpperCase();
-  const incomeValue = document.getElementById('f-income')?.value ?? '';
+  const incomeValue = profile.income ?? '';
   const income = incomeValue === '' ? null : Number(incomeValue);
-  const percentValue = document.getElementById('f-percent')?.value ?? '';
+  const percentValue = profile.percent ?? '';
   const myPct = percentValue === '' ? null : Number(percentValue);
   const sort = document.getElementById('sort-select')?.value || 'deadline_asc';
 
-  calculateProfileMatches(readStudentProfile());
+  calculateProfileMatches(profile);
   updateMatchNotice();
 
   let data = allScholarships.filter(s => {
@@ -948,14 +1121,20 @@ function applyFilters() {
         s.scholarship_name, s.provider_name, s.eligible_categories, s.eligible_courses,
         s.reward_amount_text, s.scholarship_type, s.target_state, s.target_gender, s.deadline_month
       ].map(value => (value || '').toLowerCase()).join(' ');
-      if (!q.split(/\s+/).filter(Boolean).every(word => haystack.includes(word))) return false;
+      const words = tokenizeText(q, false);
+      const exactMatch = !words.length || words.every(word => {
+        const syns = TFIDF_SYNONYMS[word] || [word];
+        return syns.some(syn => haystack.includes(syn));
+      });
+      const cosineMatch = computeTfIdfCosineSimilarity(q, s) > 0.05;
+      if (!exactMatch && !cosineMatch) return false;
     }
 
-    if (cat && !categoryMatches(s, cat)) return false;
+    if (cat && !categoryMatches(s, cat, profile.dedicatedOnly)) return false;
     const eligibleCourses = (s.eligible_courses || '').split(/[;,]/).map(value => value.trim().toLowerCase());
     if (course && !eligibleCourses.includes('all') && !courseMatches(s, course)) return false;
 
-    const state = (document.getElementById('f-state')?.value || '').trim().toLowerCase();
+    const state = profile.state.toLowerCase();
     const targetState = (s.target_state || '').trim().toLowerCase();
     if (state && targetState !== 'all' && targetState && !targetState.includes(state)) return false;
 
@@ -972,14 +1151,19 @@ function applyFilters() {
     return true;
   });
 
-  if (sort === 'deadline_asc') {
+  if (sort === 'match' || (sort === 'deadline_asc' && q)) {
+    data.sort((a, b) => (matchResults.get(b)?.score || 0) - (matchResults.get(a)?.score || 0));
+  } else if (sort === 'deadline_asc') {
     data.sort((a, b) => {
+      if (cat) {
+        const aDed = isDedicatedCategoryMatch(a, cat) ? 1 : 0;
+        const bDed = isDedicatedCategoryMatch(b, cat) ? 1 : 0;
+        if (bDed !== aDed) return bDed - aDed;
+      }
       const aDate = a.close_date || '9999-99-99';
       const bDate = b.close_date || '9999-99-99';
       return aDate.localeCompare(bDate);
     });
-  } else if (sort === 'match') {
-    data.sort((a, b) => (matchResults.get(b)?.score || 0) - (matchResults.get(a)?.score || 0));
   } else if (sort === 'name') {
     data.sort((a, b) => (a.scholarship_name || '').localeCompare(b.scholarship_name || ''));
   } else if (sort === 'amount') {
@@ -994,6 +1178,8 @@ function applyFilters() {
 function clearFilters() {
   document.getElementById('search-input').value = '';
   document.getElementById('f-category').value = '';
+  const dedicatedOnlyEl = document.getElementById('f-dedicated-only');
+  if (dedicatedOnlyEl) dedicatedOnlyEl.checked = false;
   document.getElementById('f-course').value = '';
   document.getElementById('f-state').value = '';
   document.getElementById('f-deadline').value = '';
@@ -1008,8 +1194,7 @@ function clearFilters() {
   showingSaved = false;
   showingTracked = false;
   updateSavedControls();
-  filteredData = [...allScholarships];
-  renderCards(allScholarships);
+  applyFilters();
 }
 
 function updateSavedControls() {
@@ -1154,17 +1339,17 @@ function setTracker(name, status) {
 function saveProfile() {
   if (!requireAccount()) return;
   const profile = readStudentProfile();
+  const profileStatusEl = document.getElementById('profile-status');
   if (!profileHasSignals(profile)) {
-    document.getElementById('profile-status').textContent = 'Add at least one profile detail to get recommendations.';
+    if (profileStatusEl) profileStatusEl.textContent = 'Add at least one filter detail to get TF-IDF recommendations.';
     return;
   }
   localWrite(localKeys.profile, profile);
-  document.getElementById('profile-status').textContent = 'Profile saved on this device. Ranking scholarships with the smart match model…';
+  if (profileStatusEl) profileStatusEl.textContent = 'Ranking scholarships with TF-IDF & Cosine Similarity…';
   goToSearch().then(() => {
-    clearFilters();
     document.getElementById('sort-select').value = 'match';
     applyFilters();
-    document.getElementById('profile-status').textContent = 'Recommendations ranked using profile fit and live eligibility.';
+    if (profileStatusEl) profileStatusEl.textContent = 'Recommendations ranked using TF-IDF similarity and live eligibility.';
     document.getElementById('cards-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
@@ -1179,26 +1364,8 @@ function reportListing(name) {
   message?.focus();
 }
 
-function populateDataFilters(data) {
-  const categorySelect = document.getElementById('f-category');
-  const courseSelect = document.getElementById('f-course');
-  if (!categorySelect || !courseSelect) return;
-  const selectedCat = categorySelect.value;
-  const selectedCourse = courseSelect.value;
-  const commonCategories = ['SC/ST', 'SC', 'ST', 'OBC', 'Minority', 'General', 'EWS', 'Girls'];
-  const categories = [...new Set([...commonCategories, ...data.flatMap(s => (s.eligible_categories || '').split(/[;,]/).map(v => v.trim()).filter(v => v && v.toLowerCase() !== 'all'))])].sort((a,b) => a.localeCompare(b));
-  const courses = [...new Set(data.flatMap(s => (s.eligible_courses || '').split(/[;,]/).map(v => v.trim()).filter(v => v && v.toLowerCase() !== 'all')))].sort((a,b) => a.localeCompare(b));
-  categorySelect.innerHTML = '<option value="">All Categories</option>' + categories.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-  categorySelect.value = categories.find(v => v.toLowerCase() === selectedCat.toLowerCase()) || '';
-  const courseGroups = [
-    ['engineering', 'Engineering / B.Tech / BE'], ['medical', 'Medical / MBBS'],
-    ['arts', 'Arts / Humanities'], ['science', 'Science / B.Sc'], ['commerce', 'Commerce / B.Com'],
-    ['law', 'Law / LLB'], ['management', 'Management / MBA'], ['iti', 'ITI / Diploma'],
-    ['pg', 'Post Graduate'], ['phd', 'PhD / Research']
-  ];
-  courseSelect.innerHTML = '<option value="">All Courses</option>' + courseGroups.map(([value,label]) => `<option value="${value}">${label}</option>`).join('') +
-    '<optgroup label="Other catalogue courses">' + courses.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('') + '</optgroup>';
-  courseSelect.value = [...courseSelect.options].some(option => option.value.toLowerCase() === selectedCourse.toLowerCase()) ? selectedCourse : '';
+function populateDataFilters() {
+  // Keep the clean, simplified category and course options defined in index.html
 }
 
 /* ===== DETAIL PAGE ===== */
