@@ -101,7 +101,7 @@ Each record includes: exam dates, application window, admit card release, vacanc
 
 ## 🤖 AI-Powered Scholarship Recommender
 
-When a signed-in student saves a profile, Scholly India ranks scholarships using a local content-based recommender:
+When a signed-in student saves a profile, Scholly India uses a local content-based machine-learning recommender to rank scholarships:
 
 - Builds **TF-IDF vectors** from scholarship names, providers, courses, categories, and states
 - Computes **cosine similarity** between the student profile and each listing
@@ -202,11 +202,11 @@ SchollyIndia-A-scholarship-finder-app/
 |-------|------|
 | Backend | Node.js (20+), Express 5 |
 | Database | MongoDB Atlas (with local JSON fallback) |
-| Frontend | Vanilla JS, CSS3 animations |
+| Frontend | React 19 JSX components and Vite setup in `src/`; Express currently serves the vanilla JavaScript/CSS app in `public/` |
 | Auth | scrypt password hash, signed HTTP-only cookie |
 | Email | Resend API |
 | Deployment | Render (Node.js Web Service) |
-| Recommender | Client-side weighted eligibility & profile match |
+| Recommender | Client-side TF-IDF + cosine similarity model with weighted eligibility matching |
 
 ---
 
