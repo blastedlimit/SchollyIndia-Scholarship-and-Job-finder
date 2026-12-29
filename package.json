@@ -7,6 +7,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "dev:client": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "seed": "node scripts/import-scholarships.js",
     "seed:jobs": "node scripts/import-government-jobs.js"
   },

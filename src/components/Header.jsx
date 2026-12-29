@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export default function Header({
   currentPage,
@@ -15,6 +15,7 @@ export default function Header({
   onViewTracked,
   onLogout
 }) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuRef = useRef(null);
   const actionRef = useRef(null);
 
@@ -31,7 +32,10 @@ export default function Header({
       }
     };
     const handleKey = event => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        setMobileNavOpen(false);
+      }
     };
     document.addEventListener('click', handleClick);
     document.addEventListener('keydown', handleKey);
@@ -41,9 +45,14 @@ export default function Header({
     };
   }, [menuOpen, setMenuOpen]);
 
+  const goMobile = fn => {
+    setMobileNavOpen(false);
+    fn();
+  };
+
   return (
     <header>
-      <div className="logo" onClick={() => onNavigate('landing')}>
+      <div className="logo" onClick={() => goMobile(() => onNavigate('landing'))}>
         <div className="logo-icon">
           <img src="/images/open-book-education-logo.png" alt="Open Book Education logo" />
         </div>
@@ -93,7 +102,8 @@ export default function Header({
         >
           {currentUser ? (
             <>
-              <i className="fas fa-user-circle"></i> Hi, {currentUser.displayName}{' '}
+              <i className="fas fa-user-circle"></i>{' '}
+              <span className="account-name-text">Hi, {currentUser.displayName}</span>{' '}
               <i className="fas fa-chevron-down account-chevron"></i>
             </>
           ) : (
@@ -102,7 +112,52 @@ export default function Header({
             </>
           )}
         </a>
+        <button
+          type="button"
+          className="mobile-nav-toggle"
+          aria-label="Toggle navigation menu"
+          aria-expanded={mobileNavOpen}
+          onClick={() => {
+            setMenuOpen(false);
+            setMobileNavOpen(prev => !prev);
+          }}
+        >
+          <i className={`fas ${mobileNavOpen ? 'fa-times' : 'fa-bars'}`}></i>
+        </button>
       </nav>
+
+      {mobileNavOpen && (
+        <div className="mobile-nav-drawer" role="menu">
+          <button
+            type="button"
+            className={currentPage === 'landing' ? 'active' : ''}
+            onClick={() => goMobile(() => onNavigate('landing'))}
+          >
+            <i className="fas fa-home"></i> Home
+          </button>
+          <button
+            type="button"
+            className={currentPage === 'search' || currentPage === 'detail' ? 'active' : ''}
+            onClick={() => goMobile(onGoToSearch)}
+          >
+            <i className="fas fa-graduation-cap"></i> Browse Scholarships
+          </button>
+          <button
+            type="button"
+            className={currentPage === 'jobs' || currentPage === 'job-detail' ? 'active' : ''}
+            onClick={() => goMobile(onGoToJobs)}
+          >
+            <i className="fas fa-landmark"></i> Government Jobs
+          </button>
+          <button
+            type="button"
+            className={currentPage === 'contact' ? 'active' : ''}
+            onClick={() => goMobile(() => onNavigate('contact'))}
+          >
+            <i className="fas fa-envelope"></i> Contact
+          </button>
+        </div>
+      )}
 
       <div className="account-menu" id="account-menu" ref={menuRef} hidden={!menuOpen}>
         <div className="account-menu-heading">

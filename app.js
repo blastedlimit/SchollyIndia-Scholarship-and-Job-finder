@@ -16,6 +16,8 @@ const appDir = dirname(fileURLToPath(import.meta.url));
 const candidateDirs = [process.cwd(), appDir, join(appDir, '..'), join(appDir, '../..')];
 const projectDir = candidateDirs.find(dir => existsSync(join(dir, 'data', 'scholarships.json'))) || process.cwd();
 const publicDir = join(projectDir, 'public');
+const distDir = join(projectDir, 'dist');
+const frontendDir = existsSync(join(distDir, 'index.html')) ? distDir : publicDir;
 const mongoUri = (process.env.MONGODB_URI || '').trim().replace(/^["']|["']$/g, '');
 const databaseName = (process.env.MONGODB_DATABASE || 'schollyindia').trim().replace(/^["']|["']$/g, '');
 
@@ -589,9 +591,12 @@ app.get('/api/jobs', async (_req, res, next) => {
 });
 
 app.get('/', (_req, res) => {
-  res.sendFile(join(publicDir, 'index.html'));
+  res.sendFile(join(frontendDir, 'index.html'));
 });
 
+if (existsSync(distDir)) {
+  app.use(express.static(distDir));
+}
 app.use(express.static(publicDir, { extensions: ['html'] }));
 
 app.use((error, _req, res, _next) => {
