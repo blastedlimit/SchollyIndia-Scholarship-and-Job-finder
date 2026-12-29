@@ -2198,3 +2198,152 @@
       display: none;
     }
   }
+
+  /* ===== SCHOLARSHIPS SECTION MOBILE FLEX/GRID FIX ===== */
+  .search-content,
+  .jobs-search-content {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .results-area {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .cards-grid {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  }
+
+  .schol-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: break-word;
+  }
+
+  .live-status-tabs {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .meta-chip,
+  .amount-pill,
+  .card-dates-value,
+  .card-name,
+  .ai-match-card span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  @media (max-width: 900px) {
+    .search-content {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 20px;
+      padding: 20px 4%;
+    }
+
+    .filters-panel {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      position: static;
+      max-height: none;
+      overflow-y: visible;
+      padding: 18px 16px;
+    }
+
+    .saved-shortcut-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .saved-shortcut-row button {
+      flex: 1 1 140px;
+      justify-content: center;
+      min-height: 40px;
+    }
+
+    .filter-group {
+      margin-bottom: 16px;
+    }
+
+    .cards-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .live-status-tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      gap: 8px;
+    }
+
+    .status-tab {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      font-size: 12px;
+      padding: 8px 12px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .search-content {
+      padding: 16px 3.5%;
+    }
+
+    .schol-card {
+      padding: 16px;
+      border-radius: 14px;
+    }
+
+    .card-name {
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .card-meta {
+      gap: 6px;
+    }
+
+    .card-dates-box {
+      padding: 10px 12px;
+    }
+
+    .student-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .student-actions button,
+    .student-actions label,
+    .student-actions select {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .student-actions label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .student-actions select {
+      flex: 1;
+      min-height: 38px;
+      font-size: 14px;
+    }
+  }
