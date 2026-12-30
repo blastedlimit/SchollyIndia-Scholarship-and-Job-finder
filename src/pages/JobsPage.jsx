@@ -141,26 +141,6 @@ export default function JobsPage({
           </div>
         </div>
 
-        <div className="live-status-tabs" id="jobs-status-tabs" style={{ marginBottom: '20px' }}>
-          {[
-            ['', `All Vacancies (${statusCounts.all})`, ''],
-            ['OPEN', `Applications Open (${statusCounts.open})`, 'tab-open'],
-            ['CLOSING_SOON', `⚡ Closing Soon (${statusCounts.closing})`, 'tab-closing'],
-            ['UPCOMING', `Upcoming Cycles (${statusCounts.upcoming})`, 'tab-upcoming'],
-            ['CLOSED', `Completed Cycles (${statusCounts.closed})`, 'tab-closed']
-          ].map(([val, label, cls]) => (
-            <button
-              key={val || 'all'}
-              className={`status-tab ${cls} ${jobFilters.status === val ? 'active' : ''}`}
-              data-status={val}
-              onClick={() => setJobFilters(prev => ({ ...prev, status: val }))}
-            >
-              {val === 'OPEN' && <span className="live-dot-inline"></span>}
-              {label}
-            </button>
-          ))}
-        </div>
-
         <section className="jobs-planning-tools" aria-label="Recruitment planning tools">
           {!jobsPreview ? (
             <>
@@ -259,6 +239,26 @@ export default function JobsPage({
             </div>
           )}
         </section>
+
+        <div className="live-status-tabs" id="jobs-status-tabs" style={{ marginTop: '24px', marginBottom: '20px' }}>
+          {[
+            ['', `All Vacancies (${statusCounts.all})`, ''],
+            ['OPEN', `Applications Open (${statusCounts.open})`, 'tab-open'],
+            ['CLOSING_SOON', `⚡ Closing Soon (${statusCounts.closing})`, 'tab-closing'],
+            ['UPCOMING', `Upcoming Cycles (${statusCounts.upcoming})`, 'tab-upcoming'],
+            ['CLOSED', `Completed Cycles (${statusCounts.closed})`, 'tab-closed']
+          ].map(([val, label, cls]) => (
+            <button
+              key={val || 'all'}
+              className={`status-tab ${cls} ${jobFilters.status === val ? 'active' : ''}`}
+              data-status={val}
+              onClick={() => setJobFilters(prev => ({ ...prev, status: val }))}
+            >
+              {val === 'OPEN' && <span className="live-dot-inline"></span>}
+              {label}
+            </button>
+          ))}
+        </div>
 
         <div className="search-content jobs-search-content">
           <aside className="filters-panel jobs-filters-panel">
